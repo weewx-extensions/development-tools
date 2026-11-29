@@ -24,6 +24,7 @@ repos = ['weewx-gw1000',
          'weewx-extensions/healthchecks',
          'weewx-extensions/jas',
          'weewx-extensions/pushover',
+         'weewx-extensions/weewx-common',
 
          'weewx-mqtt/mqttcommon',
          'weewx-mqtt/plugin-loopdata',
