@@ -95,8 +95,8 @@ line as `<github url> <ref>`:
 Each shared repository lists the files a consumer carries in a `common-files.txt` at its root, so
 the workflow compares exactly what it declares and fails when a copy is stale, hand edited, or
 missing. Declaring a repository is a promise to carry all of it. Locally the same comparison is
-`commonrepos.sh --check`, which reads `WEEWX_COMMON_REPOS` and looks for the sibling checkouts under
-`WEEWX_COMMON_SRC` (default `..`).
+`commonrepos.sh --check`, which reads `WEEWX_COMMON_REPOS` and searches `WEEWX_COMMON_SRC` (default
+`..`, or a colon-separated list searched in order) for each repository's checkout.
 
 ### Workflow lint
 

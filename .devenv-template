@@ -12,7 +12,8 @@ export WEEWX_MODULE_NAME=REPLACE_ME
 # Each one lists its files in common-files.txt.
 #export WEEWX_COMMON_REPOS='https://github.com/weewx-mqtt/mqttcommon'
 
-# Where the shared repositories' sibling checkouts are.
+# Where the shared repositories' checkouts are: a colon-separated list of
+# directories, searched in order for each repository.
 #export WEEWX_COMMON_SRC=..
 
 # Which suites the analyze-test workflow runs.

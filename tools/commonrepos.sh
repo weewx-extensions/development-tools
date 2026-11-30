@@ -14,8 +14,38 @@
 #
 set -euo pipefail
 
-# The directory holding the shared repositories' sibling checkouts.
-SRC_DIR=${WEEWX_COMMON_SRC:-..}
+# The directories searched for each shared repository's checkout, in order.
+# WEEWX_COMMON_SRC may name several, separated by ':', for repositories that do
+# not share a parent (the weewx-mqtt workspace keeps mqttcommon beside the
+# consumers but weewx-common under weewx-extensions). Relative entries are
+# relative to the repository root, where this script is run.
+SRC_DIRS=${WEEWX_COMMON_SRC:-..}
+
+# The first directory in SRC_DIRS that holds a checkout of the repository.
+find_checkout() {
+    local name=$1 dir
+    local IFS=:
+    # shellcheck disable=SC2086  # split on the ':' in IFS, on purpose
+    for dir in ${SRC_DIRS}; do
+        if [ -n "${dir}" ] && [ -d "${dir}/${name}" ]; then
+            printf '%s\n' "${dir}/${name}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# The searched directories, for the messages.
+searched() {
+    local dir out=''
+    local IFS=:
+    # shellcheck disable=SC2086  # split on the ':' in IFS, on purpose
+    for dir in ${SRC_DIRS}; do
+        [ -n "${dir}" ] || continue
+        out="${out}${out:+, }${dir}"
+    done
+    printf '%s' "${out}"
+}
 
 check=0
 if [ "${1:-}" == '--check' ]; then
@@ -41,19 +71,19 @@ while read -r url ref; do
     name=${url%/}
     name=${name##*/}
     name=${name%.git}
-    repo_dir="${SRC_DIR}/${name}"
-    manifest="${repo_dir}/common-files.txt"
 
-    if [ ! -d "${repo_dir}" ]; then
+    if ! repo_dir=$(find_checkout "${name}"); then
         # Only the check may skip: CI compares against the repository, so a
         # contributor without the checkout is not blocked. Copying cannot.
         if [ "${check}" == "1" ]; then
-            echo "No ${repo_dir} checkout, skipping. Set WEEWX_COMMON_SRC to check."
+            echo "No ${name} checkout under $(searched), skipping. Set WEEWX_COMMON_SRC to check."
             continue
         fi
-        echo "${repo_dir} does not exist. Set WEEWX_COMMON_SRC to the checkouts' parent."
+        echo "No ${name} checkout under $(searched). Set WEEWX_COMMON_SRC to the checkouts' parent(s)."
         exit 1
     fi
+
+    manifest="${repo_dir}/common-files.txt"
 
     if [ ! -f "${manifest}" ]; then
         echo "Missing ${manifest}"

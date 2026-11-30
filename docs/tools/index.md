@@ -180,7 +180,7 @@ The scripts read these from the environment, normally set in `.devenv`.
 | `WEEWX_LINT_PATHS` | `bin/user/${WEEWX_MODULE_NAME}.py` | What `lint.sh` checks, the workflow's `lint-paths` input. |
 | `WEEWX_LINT_FAIL` | `1` | With `0`, `lint.sh` reports the findings without failing, the workflow's `lint-fail` input. |
 | `WEEWX_COMMON_REPOS` | - | The shared repositories this repository vendors, the workflow's `common-repos` input. |
-| `WEEWX_COMMON_SRC` | `..` | Where the shared repositories' sibling checkouts are. |
+| `WEEWX_COMMON_SRC` | `..` | The directories searched for the shared checkouts; colon-separated, first match wins. |
 | `WEEWX_TEST_SUITES` | `unit func integ e2e` | What `alltests.sh` runs. |
 | `WEEWX_HTML` | `0` | With `1`, writes the HTML test reports. Needs `pytest-html`. |
 | `WEEWX_RESULTS_DIR` | `results` | Where the reports are written. |
@@ -233,8 +233,10 @@ commonrepos.sh --check   # report the ones that differ
 ```
 
 `commonrepos.sh` reads `WEEWX_COMMON_REPOS` (the same `<url> <ref>` lines as the workflow's `common-repos`
-input) and looks for sibling checkouts under `WEEWX_COMMON_SRC` (default `..`); set that to point
-elsewhere, for example to test an uncommitted change against a consumer. Each repository lists its
+input) and searches `WEEWX_COMMON_SRC` (default `..`) for each repository's checkout. That may be a
+colon-separated list, searched in order for the first match, for repositories that do not share a
+parent — for example `WEEWX_COMMON_SRC='..:../../weewx-extensions'` in the `weewx-mqtt` workspace,
+where `mqttcommon` sits beside the consumers and `weewx-common` does not. Each repository lists its
 files in its own `common-files.txt`. `verify.sh` runs the check, and the analyze-test workflow
 compares the copies at the declared ref; a repository that declares nothing is skipped.
 

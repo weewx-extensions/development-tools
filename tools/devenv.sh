@@ -11,10 +11,12 @@
 #    .devenv bootstraps WEEWX_TOOL_PATH, sources this file, and then exports
 #    only what is specific to its repository.
 
-# Do not inherit settings from another repository's .devenv.
+# Do not inherit settings from another repository's .devenv. WEEWX_COMMON_SRC is
+# a machine path rather than a repository setting, so it survives for the
+# common-repository checks.
 unset WEEWX_MODULE_NAME WEEWX_PYTHONPATH WEEWX_LINT_PATHS WEEWX_LINT_FAIL
 unset WEEWX_TEST_SUITES WEEWX_TEST_LINT_PATHS WEEWX_HTML WEEWX_RESULTS_DIR
-unset WEEWX_COMMON_REPOS WEEWX_COMMON_SRC
+unset WEEWX_COMMON_REPOS
 
 # This file's own directory rather than the bootstrap value, so the settings
 # below always come from the checkout they are read from. zsh unsets
