@@ -408,12 +408,18 @@ fi
 clone_into "${WEEWX_CODE_ROOT}" "${ROOT_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/forks" "${FORK_REPOS[@]}"
 checkout_branches "${WEEWX_CODE_ROOT}/forks"
-clone_into "${WEEWX_CODE_ROOT}/weewx-extensions" "${EXTENSION_REPOS[@]}"
+
+# The workspace repository is the owner directory itself: weewx-extensions/workspace
+# is weewx-extensions, and weewx-mqtt/workspace is weewx-mqtt. Clone it before the
+# repositories that live inside it, or the directory is already a plain container
+# by the time the clone looks at it.
 for url in "${WORKSPACE_REPOS[@]}"; do
     owner="${url##*:}"
     owner="${owner%%/*}"
     clone "${url}" "${WEEWX_CODE_ROOT}/${owner}"
 done
+
+clone_into "${WEEWX_CODE_ROOT}/weewx-extensions" "${EXTENSION_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/weewx-mqtt" "${MQTT_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/weewx-contrib" "${CONTRIB_REPOS[@]}"
 
