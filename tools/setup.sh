@@ -206,20 +206,23 @@ would() {
     created=$((created + 1))
 }
 
-# Run a command, or with --dry-run report the command that would have run.
+# Run a command, or with --dry-run report the command that would have run. The
+# command's own error text is captured, so a failure can be reported with the
+# reason rather than just the step that was taken.
 perform() {
     local description=$1
+    local err
     shift
 
     if [ "${dry_run}" -eq 1 ]; then
         would "${description}"
         return 0
     fi
-    if "$@"; then
+    if err=$("$@" 2>&1); then
         echo "  create  ${description}"
         created=$((created + 1))
     else
-        fail "${description}"
+        fail "${description}: ${err}"
     fi
 }
 
