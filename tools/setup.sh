@@ -51,6 +51,8 @@ EXTENSION_REPOS=(
     git@github.com:weewx-extensions/healthchecks
     git@github.com:weewx-extensions/pushover
     git@github.com:weewx-extensions/test
+    git@github.com:weewx-extensions/weewx-common
+
 )
 MQTT_REPOS=(
     git@github.com:weewx-mqtt/mqttcommon
