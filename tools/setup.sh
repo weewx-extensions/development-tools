@@ -291,13 +291,17 @@ checkout_branch() {
     perform "${dir} on ${branch}" git -C "${dir}" checkout "${branch}"
 }
 
-# Clone a group of repositories into one directory.
+# Clone a group of repositories into one directory. The workspace checkout may
+# already be that directory, so a missing one is created and reported, while an
+# existing one is left alone: the workspace clone, or an earlier run, reported it.
 clone_into() {
     local dir=$1
     local url
 
     shift
-    mkdir_p "${dir}"
+    if [ ! -d "${dir}" ]; then
+        mkdir_p "${dir}"
+    fi
     for url in "$@"; do
         clone "${url}" "${dir}/$(basename "${url}")"
     done
