@@ -10,16 +10,30 @@
 set -uo pipefail
 
 TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
-. "${TOOLS_DIR}/common.sh"
+. "${TOOLS_DIR}/common.sh" || exit 1
 . "${TOOLS_DIR}/versions.sh" || exit 1
 
-# The versions CI pins, read from this repository's workflow.
+# The versions CI pins, read from this repository's workflow. The reusable
+# workflows put each input's default on its own line; caller workflows may
+# set a value inline instead, so accept both forms.
 workflow=$(ls .github/workflows/*analyze-test*.yml 2>/dev/null | head -1)
+workflow_value() {
+    local inline
+    inline=$(sed -n "s/.*$1: *'\([^']*\)'.*/\1/p" "${workflow}" | head -1)
+    if [ -n "${inline}" ]; then
+        printf '%s\n' "${inline}"
+        return 0
+    fi
+    awk -v key="$1:" '
+        $1 == key { found = 1; next }
+        found && $1 == "default:" { print; exit }
+    ' "${workflow}" | sed "s/.*default: *//; s/['\"]//g"
+}
 expected_weewx=''
 expected_paho=''
 if [ -n "${workflow}" ]; then
-    expected_weewx=$(sed -n "s/.*latest-weewx-version: *'\([^']*\)'.*/\1/p" "${workflow}" | head -1)
-    expected_paho=$(sed -n "s/.*pip-list: *'\(paho-mqtt[^']*\)'.*/\1/p" "${workflow}" | head -1)
+    expected_weewx=$(workflow_value latest-weewx-version)
+    expected_paho=$(workflow_value pip-list)
 fi
 
 errors=0
