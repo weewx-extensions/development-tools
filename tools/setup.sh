@@ -465,7 +465,7 @@ link_all "${WEEWX_DATA_DIR}/skins" "${SKINS[@]}"
 # The dependencies belong to an interpreter, and each pyenv version has its own,
 # so they are installed by hand rather than from here. The helper installs a
 # version and the pip dependencies the tools and extensions need:
-# ${WEEWX_CODE_ROOT}/weewx-extensions/development-tools/tools/installPython.sh 3.15
+# ${WEEWX_CODE_ROOT}/weewx-extensions/development-tools/tools/install-python.sh 3.15
 # or, for all supported versions at once:
 # ${WEEWX_CODE_ROOT}/weewx-extensions/development-tools/tools/install-supported-pythons.sh
 

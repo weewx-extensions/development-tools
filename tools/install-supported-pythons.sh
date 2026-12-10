@@ -5,7 +5,7 @@
 #    See the file LICENSE.txt for your full rights.
 #
 # Install the Python versions this project supports with pyenv, by wrapping
-# installPython.sh --no-global, which also installs the pip dependencies
+# install-python.sh --no-global, which also installs the pip dependencies
 # the tools and extensions need into each version.
 #
 # Usage:
@@ -25,7 +25,7 @@ Usage: install-supported-pythons.sh [<python-version>...]
 
 Install the named Python versions with pyenv, and the pip dependencies the
 tools and extensions need into each. With no version, install every version
-in supported-pythons. Each version is installed with installPython.sh
+in supported-pythons. Each version is installed with install-python.sh
 --no-global, so the pyenv global version is left alone. Run it from $HOME.
 
   <python-version>   A pyenv version, for example 3.9.13. May be given
@@ -65,8 +65,8 @@ fi
 status=0
 
 for version in "${versions[@]}"; do
-    echo "Installing ${version} with installPython.sh."
-    if ! bash "${TOOLS_DIR}/installPython.sh" "${version}" --no-global; then
+    echo "Installing ${version} with install-python.sh."
+    if ! bash "${TOOLS_DIR}/install-python.sh" "${version}" --no-global; then
         echo "install-supported-pythons.sh: installing ${version} failed." >&2
         status=1
         continue

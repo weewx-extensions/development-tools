@@ -13,7 +13,7 @@ set -uo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: installPython.sh <python-version> [--no-global]
+Usage: install-python.sh <python-version> [--no-global]
 
 Install the named Python version with pyenv, and the pip dependencies the tools
 and extensions need into it. --no-global leaves the pyenv global version
@@ -37,7 +37,7 @@ while [ "$#" -gt 0 ]; do
             no_global=1
             ;;
         -*)
-            echo "installPython.sh: unknown option '$1'." >&2
+            echo "install-python.sh: unknown option '$1'." >&2
             usage >&2
             exit 2
             ;;
