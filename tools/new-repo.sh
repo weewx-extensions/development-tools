@@ -146,7 +146,14 @@ substitute() {
         echo "new-repo.sh: substituting in ${file} failed." >&2
         return 1
     fi
-    mv "${tmp}" "${file}"
+    # Write back through the file rather than mv-ing the temp over it: mv
+    # would replace the file with the temp's 0600 mode.
+    if ! cat "${tmp}" > "${file}"; then
+        rm -f "${tmp}"
+        echo "new-repo.sh: writing ${file} failed." >&2
+        return 1
+    fi
+    rm -f "${tmp}"
     return 0
 }
 
