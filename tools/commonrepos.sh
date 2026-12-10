@@ -47,10 +47,36 @@ searched() {
     printf '%s' "${out}"
 }
 
+usage() {
+    cat <<'EOF'
+Usage: commonrepos.sh [--check]
+
+Copy the files of the shared repositories named in WEEWX_COMMON_REPOS into
+this repository, or with --check, report the ones that differ. Each shared
+repository lists its files in common-files.txt.
+
+  --check   Report the copies that differ instead of copying.
+EOF
+}
+
 check=0
-if [ "${1:-}" == '--check' ]; then
-    check=1
-fi
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --check)
+            check=1
+            ;;
+        *)
+            echo "commonrepos.sh: unknown argument '$1'." >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
 
 REPOS=${WEEWX_COMMON_REPOS:-}
 if [ -z "${REPOS//[[:space:]]/}" ]; then
