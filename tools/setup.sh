@@ -291,13 +291,17 @@ checkout_branch() {
     perform "${dir} on ${branch}" git -C "${dir}" checkout "${branch}"
 }
 
-# Clone a group of repositories into one directory.
+# Clone a group of repositories into one directory. The workspace checkout may
+# already be that directory, so a missing one is created and reported, while an
+# existing one is left alone: the workspace clone, or an earlier run, reported it.
 clone_into() {
     local dir=$1
     local url
 
     shift
-    mkdir_p "${dir}"
+    if [ ! -d "${dir}" ]; then
+        mkdir_p "${dir}"
+    fi
     for url in "$@"; do
         clone "${url}" "${dir}/$(basename "${url}")"
     done
@@ -408,12 +412,18 @@ fi
 clone_into "${WEEWX_CODE_ROOT}" "${ROOT_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/forks" "${FORK_REPOS[@]}"
 checkout_branches "${WEEWX_CODE_ROOT}/forks"
-clone_into "${WEEWX_CODE_ROOT}/weewx-extensions" "${EXTENSION_REPOS[@]}"
+
+# The workspace repository is the owner directory itself: weewx-extensions/workspace
+# is weewx-extensions, and weewx-mqtt/workspace is weewx-mqtt. Clone it before the
+# repositories that live inside it, or the directory is already a plain container
+# by the time the clone looks at it.
 for url in "${WORKSPACE_REPOS[@]}"; do
     owner="${url##*:}"
     owner="${owner%%/*}"
     clone "${url}" "${WEEWX_CODE_ROOT}/${owner}"
 done
+
+clone_into "${WEEWX_CODE_ROOT}/weewx-extensions" "${EXTENSION_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/weewx-mqtt" "${MQTT_REPOS[@]}"
 clone_into "${WEEWX_CODE_ROOT}/weewx-contrib" "${CONTRIB_REPOS[@]}"
 
