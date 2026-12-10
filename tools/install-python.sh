@@ -79,18 +79,20 @@ if [ "${build_status}" -ne 0 ]; then
     exit 1
 fi
 
+echo "Installing pip dependencies into ${python_version}."
+if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six; then
+    echo "  error   pip install failed for ${python_version}." >&2
+    exit 1
+fi
+
+# Last, so a failed pip install does not leave the global pointing at an
+# interpreter that is missing its dependencies.
 if [ "${no_global}" -eq 0 ]; then
     echo "Setting ${python_version} as the global pyenv version."
     if ! pyenv global "${python_version}"; then
         echo "  error   pyenv global ${python_version} failed." >&2
         exit 1
     fi
-fi
-
-echo "Installing pip dependencies into ${python_version}."
-if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six; then
-    echo "  error   pip install failed for ${python_version}." >&2
-    exit 1
 fi
 
 echo "Done."
