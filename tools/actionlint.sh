@@ -8,7 +8,7 @@
 #    into tools/ the first time it is needed.
 #
 #    The download is a cache, not a vendored file, so it stays out of the
-#    repository (see .gitignore) and an actionlint already on PATH wins.
+#    repository (see .gitignore).
 #
 set -euo pipefail
 
@@ -29,7 +29,7 @@ download() {
         Linux) os=linux ;;
         Darwin) os=darwin ;;
         *)
-            echo "actionlint: no release for $(uname -s)"
+            echo "actionlint: no release for $(uname -s)" >&2
             return 1
             ;;
     esac
@@ -38,26 +38,38 @@ download() {
         x86_64|amd64) arch=amd64 ;;
         arm64|aarch64) arch=arm64 ;;
         *)
-            echo "actionlint: no release for $(uname -m)"
+            echo "actionlint: no release for $(uname -m)" >&2
             return 1
             ;;
     esac
 
     url="https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_${os}_${arch}.tar.gz"
-    tmp_dir="$(mktemp -d)"
+    tmp_dir="$(mktemp -d)" || return 1
     # Expanded now, so the trap still has the path after the function returns.
     # shellcheck disable=SC2064
     trap "rm -rf '${tmp_dir}'" EXIT
 
     echo "Downloading ${url}"
     if ! curl -fsSL "${url}" -o "${tmp_dir}/actionlint.tar.gz"; then
-        echo "actionlint: download failed"
+        echo "actionlint: download failed" >&2
         return 1
     fi
 
-    tar -xzf "${tmp_dir}/actionlint.tar.gz" -C "${tmp_dir}" actionlint
-    mv "${tmp_dir}/actionlint" "${ACTIONLINT}"
-    chmod +x "${ACTIONLINT}"
+    # Checked explicitly: download runs in a condition at the call site,
+    # which suppresses set -e throughout this function, so an unchecked
+    # failure here would still look like success.
+    if ! tar -xzf "${tmp_dir}/actionlint.tar.gz" -C "${tmp_dir}" actionlint; then
+        echo "actionlint: extracting the download failed" >&2
+        return 1
+    fi
+    if ! mv "${tmp_dir}/actionlint" "${ACTIONLINT}"; then
+        echo "actionlint: installing the download failed" >&2
+        return 1
+    fi
+    if ! chmod +x "${ACTIONLINT}"; then
+        echo "actionlint: making the download executable failed" >&2
+        return 1
+    fi
 
     rm -rf "${tmp_dir}"
     trap - EXIT
