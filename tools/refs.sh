@@ -123,9 +123,13 @@ for workflow in "${repo}"/.github/workflows/*.yml; do
             status=1
         else
             # BSD sed wants a backup suffix with -i, GNU sed accepts one.
-            sed -i.bak "${lineno}s|${name}\.yml@${ref}|${name}.yml@${expected}|" "${workflow}"
+            if ! sed -i.bak "${lineno}s|${name}\.yml@${ref}|${name}.yml@${expected}|" "${workflow}"; then
+                echo "refs.sh: updating ${workflow}:${lineno} failed" >&2
+                status=1
+            else
+                echo "${workflow}:${lineno}: ${name}.yml@${ref} -> @${expected}"
+            fi
             rm -f "${workflow}.bak"
-            echo "${workflow}:${lineno}: ${name}.yml@${ref} -> @${expected}"
         fi
     done < <(grep -nE "${USES_RE}" "${workflow}")
 done
