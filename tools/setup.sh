@@ -351,7 +351,8 @@ checkout_branches() {
 }
 
 # Download one release and unpack it next to the others. The tarball is dropped
-# whether or not the unpack worked, so a failure leaves no half-download behind.
+# whether or not the unpack worked, and a failed unpack's partial tree is
+# removed too, so a later run retries instead of skipping it as installed.
 download_release() {
     local version=$1
     local releases="${WEEWX_CODE_ROOT}/weewx-releases"
@@ -362,6 +363,9 @@ download_release() {
         return 1
     fi
     if ! tar -xzf "${tarball}" -C "${releases}"; then
+        # fetch_releases only calls this when the release dir is absent, so
+        # whatever is there now is this attempt's partial unpack.
+        rm -rf "${releases}/weewx-${version}"
         rm -f "${tarball}"
         return 1
     fi
