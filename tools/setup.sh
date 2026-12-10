@@ -202,6 +202,10 @@ created=0
 skipped=0
 errors=0
 
+# Directories a dry run has reported creating but not actually created, so a
+# later existence check does not report the same directory twice.
+pending_dirs=()
+
 fail() {
     echo "  error   $*" >&2
     errors=$((errors + 1))
@@ -242,12 +246,23 @@ perform() {
 # else has, so a second run does not look like a no-op.
 mkdir_p() {
     local dir=$1
+    local pending
 
     if [ -d "${dir}" ]; then
         skip "${dir}"
         return 0
     fi
+    if [ "${#pending_dirs[@]}" -gt 0 ]; then
+        for pending in "${pending_dirs[@]}"; do
+            if [ "${pending}" = "${dir}" ]; then
+                return 0
+            fi
+        done
+    fi
     perform "${dir}" mkdir -p "${dir}"
+    if [ "${dry_run}" -eq 1 ]; then
+        pending_dirs+=("${dir}")
+    fi
 }
 
 # Clone a repository unless it is already checked out. A directory that is not a
@@ -273,6 +288,9 @@ clone() {
         return 0
     fi
     perform "${dir}" git clone --quiet "${url}" "${dir}"
+    if [ "${dry_run}" -eq 1 ]; then
+        pending_dirs+=("${dir}")
+    fi
 }
 
 # Put a clone on the branch it is worked on, without ever discarding local work.
