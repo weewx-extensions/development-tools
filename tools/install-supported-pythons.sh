@@ -16,9 +16,6 @@
 
 set -uo pipefail
 
-TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
-. "${TOOLS_DIR}/versions.sh" || exit 1
-
 usage() {
     cat <<'EOF'
 Usage: install-supported-pythons.sh [<python-version>...]
@@ -32,6 +29,17 @@ in supported-pythons. Each version is installed with install-python.sh
                      several times.
 EOF
 }
+
+# Help comes before sourcing versions.sh, so it works even when
+# supported-pythons is missing or unreadable.
+for arg in "$@"; do
+    case "${arg}" in
+        -h|--help) usage; exit 0 ;;
+    esac
+done
+
+TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "${TOOLS_DIR}/versions.sh" || exit 1
 
 versions=()
 

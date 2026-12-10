@@ -56,6 +56,21 @@
 #
 set -uo pipefail
 
+# The description above, without the copyright block and without depending on line numbers.
+usage() {
+    awk '/^# Rebuild pyenv/ { shown = 1 }
+         shown && /^#/ { sub(/^# ?/, ""); print; next }
+         shown { exit }' "$0"
+}
+
+# Help comes before sourcing versions.sh, so it works even when
+# supported-pythons is missing or unreadable.
+for arg in "$@"; do
+    case "${arg}" in
+        -h|--help) usage; exit 0 ;;
+    esac
+done
+
 SQLITE_PREFIX="${SQLITE_PREFIX:-/opt/homebrew/opt/sqlite}"
 # hw.ncpu is macOS sysctl syntax; evaluating it on Linux errors before main()
 # can report that this script is macOS-only, so only ask sysctl on Darwin.
@@ -74,13 +89,6 @@ esac
 TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 . "${TOOLS_DIR}/versions.sh" || exit 1
 DEFAULT_VERSIONS=("${WEEWX_PYTHON_OLDEST}" "${WEEWX_PYTHON_LATEST}")
-
-# The description above, without the copyright block and without depending on line numbers.
-usage() {
-    awk '/^# Rebuild pyenv/ { shown = 1 }
-         shown && /^#/ { sub(/^# ?/, ""); print; next }
-         shown { exit }' "$0"
-}
 
 # Which Homebrew OpenSSL each interpreter was built with.
 #
