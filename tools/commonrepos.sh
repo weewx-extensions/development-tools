@@ -117,7 +117,7 @@ while read -r url ref; do
         continue
     fi
 
-    while read -r file; do
+    while read -r file || [ -n "${file}" ]; do
         case "${file}" in
             ''|'#'*) continue ;;
         esac
