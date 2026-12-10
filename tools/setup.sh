@@ -445,20 +445,22 @@ clone git@github.com:bellrichm/weewx "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fo
 
 # The aliases the tools and the extensions expect: weewx-mqtt/weewx-fork is
 # the fork, and weewx-mqtt/weewx, weewx-extensions/weewx and weewx-contrib/weewx
-# are what a repository looks up. The link in the current directory is the
-# checkout everything else is run from.
+# are what a repository looks up. The link beside the code root is the
+# checkout everything else is run from; beside the code root, not the
+# current directory, so the run location cannot put it in the wrong tree.
 link "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork" "${WEEWX_CODE_ROOT}/weewx-mqtt" weewx-fork
 link "${WEEWX_CODE_ROOT}/weewx-mqtt/weewx-fork" "${WEEWX_CODE_ROOT}/weewx-mqtt" weewx
 link "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork" "${WEEWX_CODE_ROOT}/weewx-extensions" weewx
 link "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork" "${WEEWX_CODE_ROOT}/weewx-contrib" weewx
-link "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork" "${PWD}" weewx
+link "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork" "$(dirname "${WEEWX_CODE_ROOT}")" weewx
 
 # The station has to exist before anything can be linked into it, and an
 # existing one is left alone: creating it again would discard its configuration.
+# It is created with the fork's own weectl.py, not through the link above.
 if [ -e "${WEEWX_DATA_DIR}/weewx.conf" ]; then
     skip "${WEEWX_DATA_DIR}"
 else
-    perform "${WEEWX_DATA_DIR}" "${PYTHON}" "${PWD}/weewx/src/weectl.py" \
+    perform "${WEEWX_DATA_DIR}" "${PYTHON}" "${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork/src/weectl.py" \
         station create "${WEEWX_DATA_DIR}" --no-prompt
 fi
 
@@ -496,4 +498,4 @@ fi
 
 # The daemon is started by whatever supervises the station on this machine, not
 # by the script that provisions it.
-# ${PYTHON} ${PWD}/weewx/src/weewxd.py --config "${WEEWX_DATA_DIR}/weewx.conf"
+# ${PYTHON} ${WEEWX_CODE_ROOT}/weewx-releases/weewx-fork/src/weewxd.py --config "${WEEWX_DATA_DIR}/weewx.conf"
