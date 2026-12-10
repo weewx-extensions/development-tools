@@ -183,6 +183,18 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
+# Fail once here rather than once per action below.
+for tool in git curl; do
+    if ! command -v "${tool}" >/dev/null 2>&1; then
+        echo "setup.sh: ${tool} is required but is not on PATH." >&2
+        exit 1
+    fi
+done
+if ! command -v "${PYTHON}" >/dev/null 2>&1; then
+    echo "setup.sh: PYTHON '${PYTHON}' is not on PATH." >&2
+    exit 1
+fi
+
 # Every action reports one of create, skip or error, so a run says what it did
 # and a re-run after fixing one problem resumes where the broken run stopped.
 # The counts are summed at the end, and any error makes the script exit non-zero.
