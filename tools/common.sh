@@ -62,18 +62,26 @@ watch_and_run() {
     local command=$1
     shift
 
-    local stamp
-    stamp="$(mktemp "${TMPDIR:-/tmp}/weewx-watch.XXXXXX")"
-    trap 'rm -f "${stamp}"' EXIT
+    # Not local: the EXIT trap fires after this function has returned, when a
+    # local stamp is out of scope (and unbound under set -u), so the trap
+    # would fail and leak the stamp file.
+    WEEWX_WATCH_STAMP="$(mktemp "${TMPDIR:-/tmp}/weewx-watch.XXXXXX")"
+    trap 'rm -f "${WEEWX_WATCH_STAMP}"' EXIT
 
-    "${command}"
-    touch "${stamp}"
+    # A failed run is the normal reason to keep watching, so it must not trip
+    # the caller's set -e and end the watch on the first failure.
+    if ! "${command}"; then
+        echo "watch_and_run: ${command} failed; watching for changes."
+    fi
+    touch "${WEEWX_WATCH_STAMP}"
     echo "Watching $* for changes. Ctrl-C to stop."
 
     while :; do
-        if find "$@" -newer "${stamp}" -print 2>/dev/null | grep -q .; then
-            "${command}"
-            touch "${stamp}"
+        if find "$@" -newer "${WEEWX_WATCH_STAMP}" -print 2>/dev/null | grep -q .; then
+            if ! "${command}"; then
+                echo "watch_and_run: ${command} failed; watching for changes."
+            fi
+            touch "${WEEWX_WATCH_STAMP}"
         fi
         sleep 1
     done

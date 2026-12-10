@@ -4,15 +4,17 @@
 #
 #    See the file LICENSE.txt for your full rights.
 #
-#    Run the function tests, and again whenever this script, functests.sh, the
-#    module, or the tests change.
+#    Run the function tests, and again whenever this script, common.sh,
+#    functests.sh, the module, or the tests change.
 #
 set -euo pipefail
 
-. "$(cd "$(dirname "$0")" && pwd -P)/common.sh"
+TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "${TOOLS_DIR}/common.sh"
 
-watch_and_run "${WEEWX_TOOL_PATH}/functests.sh" \
-    "${WEEWX_TOOL_PATH}/watchfunctests.sh" \
-    "${WEEWX_TOOL_PATH}/functests.sh" \
+watch_and_run "${TOOLS_DIR}/functests.sh" \
+    "${TOOLS_DIR}/watchfunctests.sh" \
+    "${TOOLS_DIR}/common.sh" \
+    "${TOOLS_DIR}/functests.sh" \
     "bin/user/${WEEWX_MODULE_NAME}.py" \
     bin/user/tests/func

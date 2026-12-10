@@ -4,15 +4,17 @@
 #
 #    See the file LICENSE.txt for your full rights.
 #
-#    Run the integration tests, and again whenever this script, integtests.sh,
-#    the module, or the tests change.
+#    Run the integration tests, and again whenever this script, common.sh,
+#    integtests.sh, the module, or the tests change.
 #
 set -euo pipefail
 
-. "$(cd "$(dirname "$0")" && pwd -P)/common.sh"
+TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "${TOOLS_DIR}/common.sh"
 
-watch_and_run "${WEEWX_TOOL_PATH}/integtests.sh" \
-    "${WEEWX_TOOL_PATH}/watchintegtests.sh" \
-    "${WEEWX_TOOL_PATH}/integtests.sh" \
+watch_and_run "${TOOLS_DIR}/integtests.sh" \
+    "${TOOLS_DIR}/watchintegtests.sh" \
+    "${TOOLS_DIR}/common.sh" \
+    "${TOOLS_DIR}/integtests.sh" \
     "bin/user/${WEEWX_MODULE_NAME}.py" \
     bin/user/tests/integ
