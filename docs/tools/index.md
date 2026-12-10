@@ -48,8 +48,9 @@ never deletes.
 It leaves to the operator the rest of the provisioning:
 
 - Assembling the station's `weewx.conf` from the fragments in the `configs` repository:
-  `configs/extensions/development-config.sh`.
-- Listing the WeeWX versions the tools should be checked against: `weewx-extensions/development-tools/tools/listVersions.py`.
+  `configs/extensions/development-config.sh`, which runs `buildConfig.py` over them.
+- Reporting which branch and release each checkout is on, to choose what to check against:
+  `weewx-extensions/development-tools/tools/listVersions.py`.
 - Installing the per-interpreter dependencies: `pyenv install` for the versions in
   `tools/supported-pythons` (the first is the development default), then per version
   `pip install configobj`, `pip install ct3`, `pip install Pillow`, `pip install paho.mqtt`,
@@ -145,6 +146,7 @@ install, or diagnose what is on the machine. The steps with no script yet stay m
 | --- | --- | --- |
 | `devenv.sh` | The shared settings every repository sources from its `.devenv`; selects the development default Python and the `WEEWX_*` defaults. | - |
 | `setup.sh` | Builds the development tree under `$HOME`: clones the repositories in its `EDIT THESE` block, unpacks the WeeWX releases, and links the extension modules and skins into the station. Reports each create, skip, or error. | - |
+| `buildConfig.py` | Assembles the station's `weewx.conf` from the base file and the fragments in the `configs` repository, merging their sections, engine services, and comments; `--server`, `--secrets`, and `--overrides` layer on per-machine files, and the file it replaces is kept as `.bkup`. `configs/extensions/development-config.sh` is the worked invocation. | - |
 | `installPython.sh` | Installs a pyenv version and the pip dependencies the tools and extensions need into it; the dependencies belong to an interpreter, so this is per version. Run from `$HOME`. | - |
 | `build-pythons.sh` | Rebuilds pyenv interpreters against Homebrew's SQLite (and the OpenSSL each one uses); `--verify-only` checks them. macOS only. | - |
 | `sqlite-fork-repro.py` | Reproduces the fork-after-SQLite SIGSEGV, to check whether an interpreter is affected. macOS only. | - |
@@ -158,6 +160,7 @@ Creating repositories, keeping checkouts current, and maintaining the floating v
 | `new-repo.sh` | Creates a new repository: `git init` of `DIR/NAME` on the workspaces' branch, `master` (override with `-b`), and copies the templated files into it — `.devenv`, `.env`, `CHANGELOG.md`, `docs/`, `.github/workflows/`, `sonar-project.properties` — where values are not yet known they read `REPLACE_ME` and the new repository's name fills the values that are its own. Run it from the workspace you want — `weewx-mqtt` or `weewx-extensions` both qualify. | - |
 | `update-repo.sh` | Pulls one checkout and updates its tags; `-C DIR` selects another checkout. | - |
 | `each-repo.sh` | Runs a command in every git checkout under a directory, with the checkout as the working directory; `--directory DIR` selects the directory, and `--latest` limits it to the checkouts that carry the floating `latest` tag. | - |
+| `listVersions.py` | Fetches every checkout named in the script, under `$HOME/weewx_code` plus `$HOME/weewx`, and prints each one's branch and last commit, so a workspace can be compared at a glance; a missing checkout is reported and a stalled `git` is killed rather than hanging. | - |
 | `tagversions.sh` | Creates or repairs the floating `vX`, `vX.Y`, and `latest` tags from the release tags; `--check` reports drift, and `-C DIR` selects another checkout. | - |
 | `runworkflow.sh` | Dispatches a workflow on GitHub and watches it. | - |
 
