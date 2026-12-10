@@ -63,7 +63,18 @@ if ! command -v pyenv >/dev/null 2>&1; then
 fi
 
 echo "Building Python ${python_version} with pyenv."
-if ! bash "$(dirname "$0")/build-pythons.sh" "${python_version}"; then
+# build-pythons.sh is the macOS sqlite/OpenSSL fix; everywhere else a plain
+# pyenv install is correct, so only Darwin goes through it.
+build_status=0
+case "$(uname -s)" in
+    Darwin)
+        bash "$(dirname "$0")/build-pythons.sh" "${python_version}" || build_status=$?
+        ;;
+    *)
+        pyenv install -f "${python_version}" || build_status=$?
+        ;;
+esac
+if [ "${build_status}" -ne 0 ]; then
     echo "  error   building Python ${python_version} failed." >&2
     exit 1
 fi
@@ -77,7 +88,7 @@ if [ "${no_global}" -eq 0 ]; then
 fi
 
 echo "Installing pip dependencies into ${python_version}."
-if ! PYENV_VERSION="${python_version}" python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six; then
+if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six; then
     echo "  error   pip install failed for ${python_version}." >&2
     exit 1
 fi

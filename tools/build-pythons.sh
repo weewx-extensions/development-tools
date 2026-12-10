@@ -57,7 +57,12 @@
 set -uo pipefail
 
 SQLITE_PREFIX="${SQLITE_PREFIX:-/opt/homebrew/opt/sqlite}"
-MAKE_OPTS="${MAKE_OPTS:--j$(sysctl -n hw.ncpu)}"
+# hw.ncpu is macOS sysctl syntax; evaluating it on Linux errors before main()
+# can report that this script is macOS-only, so only ask sysctl on Darwin.
+case "$(uname -s)" in
+    Darwin) MAKE_OPTS="${MAKE_OPTS:--j$(sysctl -n hw.ncpu)}" ;;
+    *) MAKE_OPTS="${MAKE_OPTS:--j2}" ;;
+esac
 # What a bare `build-pythons.sh` (or `--verify-only`) covers: the ends of the supported range,
 # which are the versions a compatibility check turns on. It restricts nothing - naming a version
 # overrides the list - and it changes nothing outside this script: not pyenv's global version,
@@ -67,7 +72,7 @@ MAKE_OPTS="${MAKE_OPTS:--j$(sysctl -n hw.ncpu)}"
 # needs no entry here. Add one to openssl_formula() and expected_openssl() only to pin and
 # assert its OpenSSL.
 TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
-. "${TOOLS_DIR}/versions.sh"
+. "${TOOLS_DIR}/versions.sh" || exit 1
 DEFAULT_VERSIONS=("${WEEWX_PYTHON_OLDEST}" "${WEEWX_PYTHON_LATEST}")
 
 # The description above, without the copyright block and without depending on line numbers.

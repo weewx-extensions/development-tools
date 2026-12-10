@@ -13,9 +13,6 @@
 #   install-supported-pythons.sh 3.14    # only the named versions
 #
 # Run it from $HOME.
-#
-# This one is macOS only: installPython.sh builds through build-pythons.sh,
-# which needs the Homebrew sqlite keg and otool.
 
 set -uo pipefail
 
