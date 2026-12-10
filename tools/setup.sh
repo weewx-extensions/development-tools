@@ -466,6 +466,8 @@ link_all "${WEEWX_DATA_DIR}/skins" "${SKINS[@]}"
 # so they are installed by hand rather than from here. The helper installs a
 # version and the pip dependencies the tools and extensions need:
 # ${WEEWX_CODE_ROOT}/weewx-extensions/development-tools/tools/installPython.sh 3.15
+# or, for all supported versions at once:
+# ${WEEWX_CODE_ROOT}/weewx-extensions/development-tools/tools/install-supported-pythons.sh
 
 echo
 if [ "${dry_run}" -eq 1 ]; then

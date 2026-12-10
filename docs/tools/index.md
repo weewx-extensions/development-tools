@@ -55,7 +55,9 @@ It leaves to the operator the rest of the provisioning:
   `tools/supported-pythons` (the first is the development default), then per version
   `pip install configobj`, `pip install ct3`, `pip install Pillow`, `pip install paho.mqtt`,
   `pip install jplephem`, `pip install skyfield`, and `pip install boto3 six` for the AWS-S3
-  report's upload generator. `installPython.sh <version>` does all of that for one version.
+  report's upload generator. `installPython.sh <version>` does all of that
+  for one version; `install-supported-pythons.sh` installs every supported
+  version at once.
 
 ```bash
 setup.sh            # run from $HOME; the manual steps above are the rest of the provisioning
@@ -147,7 +149,8 @@ install, or diagnose what is on the machine. The steps with no script yet stay m
 | `devenv.sh` | The shared settings every repository sources from its `.devenv`; selects the development default Python and the `WEEWX_*` defaults. | - |
 | `setup.sh` | Builds the development tree under `$HOME`: clones the repositories in its `EDIT THESE` block, unpacks the WeeWX releases, and links the extension modules and skins into the station. Reports each create, skip, or error. | - |
 | `buildConfig.py` | Assembles the station's `weewx.conf` from the base file and the fragments in the `configs` repository, merging their sections, engine services, and comments; `--server`, `--secrets`, and `--overrides` layer on per-machine files, and the file it replaces is kept as `.bkup`. `configs/extensions/development-config.sh` is the worked invocation. | - |
-| `installPython.sh` | Installs a pyenv version and the pip dependencies the tools and extensions need into it; the dependencies belong to an interpreter, so this is per version. Run from `$HOME`. | - |
+| `installPython.sh` | Installs a pyenv version and the pip dependencies the tools and extensions need into it; the dependencies belong to an interpreter, so this is per version. With `--no-global`, it leaves the pyenv global version alone. Run from `$HOME`. | - |
+| `install-supported-pythons.sh` | Installs the versions in `supported-pythons` (or the named versions) by wrapping `installPython.sh --no-global`, which also installs the pip dependencies into each; it leaves the pyenv global version alone. macOS only. | - |
 | `build-pythons.sh` | Rebuilds pyenv interpreters against Homebrew's SQLite (and the OpenSSL each one uses); `--verify-only` checks them. macOS only. | - |
 | `sqlite-fork-repro.py` | Reproduces the fork-after-SQLite SIGSEGV, to check whether an interpreter is affected. macOS only. | - |
 
