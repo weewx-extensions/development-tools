@@ -23,7 +23,7 @@ WEEWX_PYTHON_OLDEST=''
 WEEWX_PYTHON_LATEST=''
 WEEWX_PYTHON_MATRIX=()
 if [ -f "${WEEWX_VERSIONS_FILE}" ]; then
-    while IFS= read -r _versions_line; do
+    while IFS= read -r _versions_line || [ -n "${_versions_line}" ]; do
         _versions_line="${_versions_line%%#*}"
         _versions_line="${_versions_line//[[:space:]]/}"
         if [ -n "${_versions_line}" ]; then
@@ -39,10 +39,13 @@ unset _versions_line
 
 if [ ! -f "${WEEWX_VERSIONS_FILE}" ] || [ "${#WEEWX_PYTHON_MATRIX[@]}" -eq 0 ]; then
     echo "versions.sh: ${WEEWX_VERSIONS_FILE} is missing or has no versions" >&2
-    unset WEEWX_VERSIONS_FILE _versions_source
+    # Test sourced-ness before unsetting _versions_source: expanding an
+    # unset variable aborts a nounset caller instead of returning here.
     if [ -n "${ZSH_VERSION:-}" ] || [ "${_versions_source}" != "$0" ]; then
+        unset WEEWX_VERSIONS_FILE _versions_source
         return 1
     fi
+    unset WEEWX_VERSIONS_FILE _versions_source
     exit 1
 fi
 
