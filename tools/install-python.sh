@@ -143,6 +143,45 @@ fi
 if [ -z "${missing_packages}" ]; then
     echo "Pip dependencies already installed for ${python_version}, skipping."
 else
+    # Meson (numpy >= 2 source builds) needs GCC >= 10.3. If a newer gcc-N is
+    # installed but is not the default cc, point the build at it; an explicit
+    # CC/CXX/FC in the environment always wins.
+    if [ -z "${CC:-}" ] && [ -z "${CXX:-}" ] && [ -z "${FC:-}" ]; then
+        for candidate in gcc-14 gcc-13 gcc-12 gcc-11 gcc-10; do
+            if ! command -v "${candidate}" >/dev/null 2>&1; then
+                continue
+            fi
+            gcc_version="$("${candidate}" -dumpfullversion 2>/dev/null || "${candidate}" -dumpversion 2>/dev/null)"
+            gcc_major="${gcc_version%%.*}"
+            gcc_rest="${gcc_version#*.}"
+            gcc_minor="${gcc_rest%%.*}"
+            case "${gcc_major}" in
+                ''|*[!0-9]*) continue ;;
+            esac
+            case "${gcc_minor}" in
+                ''|*[!0-9]*) continue ;;
+            esac
+            suitable=0
+            if [ "${gcc_major}" -gt 10 ]; then
+                suitable=1
+            fi
+            if [ "${gcc_major}" -eq 10 ] && [ "${gcc_minor}" -ge 3 ]; then
+                suitable=1
+            fi
+            if [ "${suitable}" -eq 1 ]; then
+                cxx_candidate="g++${candidate#gcc}"
+                fc_candidate="gfortran${candidate#gcc}"
+                if command -v "${cxx_candidate}" >/dev/null 2>&1 && command -v "${fc_candidate}" >/dev/null 2>&1; then
+                    CC="${candidate}"
+                    CXX="${cxx_candidate}"
+                    FC="${fc_candidate}"
+                    export CC CXX FC
+                    echo "Using ${candidate} for pip builds (newer than the default GCC)."
+                    break
+                fi
+            fi
+        done
+    fi
     echo "Installing pip dependencies into ${python_version}."
     # Stream pip's per-package lines as they happen so a long install shows
     # progress; the full log is still captured for the failure report below.
