@@ -76,6 +76,21 @@ The scripts run on Linux, which is what CI uses, and on macOS. They are written 
 `/bin/bash` macOS ships, and for the utilities both systems provide, so they need neither Homebrew's
 bash nor coreutils.
 
+Building a Python with pyenv on Linux needs a compiler and the development libraries CPython links
+against; Pillow built from source (only when no wheel fits the interpreter) additionally needs the
+jpeg/zlib headers. Install them once per machine — the scripts never invoke `sudo` or a package
+manager:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential libssl-dev zlib1g-dev libbz2-dev \
+    libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libjpeg-dev
+```
+
+Pip prefers Pillow's binary wheels, so `libjpeg-dev` is only exercised for an interpreter or
+platform with no wheel yet; `install-python.sh` points at the command above when a source build
+fails for those headers.
+
 The mosquitto broker is the one macOS difference: Homebrew installs it into `/opt/homebrew/sbin`,
 which it keeps off `PATH`, and the integration tests skip themselves without the binary. Add it:
 

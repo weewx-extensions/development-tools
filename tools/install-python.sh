@@ -140,6 +140,10 @@ else
     pip_status=${PIPESTATUS[0]}
     if [ "${pip_status}" -ne 0 ]; then
         cat "${log_file}" >&2
+        # Building Pillow from source (when no wheel fits) needs system headers.
+        if grep -Eq 'jpeglib\.h|zlib\.h' "${log_file}"; then
+            echo "  hint    Pillow build needs system headers: sudo apt-get install -y libjpeg-dev zlib1g-dev (Debian/Ubuntu)" >&2
+        fi
         echo "  error   pip install failed for ${python_version}." >&2
         exit 1
     fi
