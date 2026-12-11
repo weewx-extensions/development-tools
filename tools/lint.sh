@@ -9,6 +9,32 @@
 #
 set -euo pipefail
 
+usage() {
+    cat <<'EOF'
+Usage: lint.sh
+
+Lint what the CI workflow lints (its lint-paths input) and the tests, with
+both pylint and flake8, and fail when either reports findings. The paths come
+from WEEWX_LINT_PATHS and WEEWX_TEST_LINT_PATHS (.devenv); with
+WEEWX_LINT_FAIL=0 the findings are reported without failing.
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "lint.sh: unknown argument '$1'." >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
 TOOLS_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 . "${TOOLS_DIR}/common.sh"
 . "${TOOLS_DIR}/versions.sh"
