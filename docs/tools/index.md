@@ -41,9 +41,10 @@ newer language feature fails locally rather than in the oldest CI cell.
 ## Provisioning a development machine
 
 `setup.sh` provisions a development machine from the repositories in its `EDIT THESE` block: it
-links the extension modules and the skins into the station, links the release checkouts, and
-reports every action. It is idempotent — a second run reports `0 created, 100 skipped` — and it
-never deletes.
+creates the station in `weewx-data` (via the fork's `weectl.py station create`) when there is no
+`weewx.conf` yet, links the extension modules and the skins into it, links the release checkouts,
+and reports every action. It is idempotent — a second run reports `0 created, 100 skipped` — and it
+never deletes or recreates an existing station.
 
 It leaves to the operator the rest of the provisioning:
 
@@ -175,7 +176,7 @@ install, or diagnose what is on the machine. The steps with no script yet stay m
 | Script | Does | Corresponding CI step |
 | --- | --- | --- |
 | `devenv.sh` | The shared settings every repository sources from its `.devenv`; selects the development default Python and the `WEEWX_*` defaults. | - |
-| `setup.sh` | Builds the development tree under `$HOME`: clones the repositories in its `EDIT THESE` block, unpacks the WeeWX releases, and links the extension modules and skins into the station. Reports each create, skip, or error. | - |
+| `setup.sh` | Builds the development tree under `$HOME`: clones the repositories in its `EDIT THESE` block, unpacks the WeeWX releases, creates the station in `weewx-data` when absent, and links the extension modules and skins into it. Reports each create, skip, or error. | - |
 | `buildConfig.py` | Assembles the station's `weewx.conf` from the base file and the fragments in the `configs` repository, merging their sections, engine services, and comments; `--server`, `--secrets`, and `--overrides` layer on per-machine files, and the file it replaces is kept as `.bkup`. `configs/extensions/development-config.sh` is the worked invocation. | - |
 | `install-python.sh` | Installs a pyenv version and the pip dependencies the tools and extensions need into it; the dependencies belong to an interpreter, so this is per version. With `--no-global`, it leaves the pyenv global version alone; with `--no-build`, it only installs the pip dependencies into an already-installed version. Run from `$HOME`. | - |
 | `install-supported-pythons.sh` | Installs the versions in `supported-pythons` (or the named versions) by wrapping `install-python.sh --no-global`, which also installs the pip dependencies into each; it leaves the pyenv global version alone; versions pyenv already has get only a pip refresh unless `--force-install` is given. | - |
