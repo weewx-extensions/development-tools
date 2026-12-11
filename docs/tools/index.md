@@ -67,7 +67,7 @@ configuration (step 1 below) replaces that stock configuration.
 `setup.sh` deliberately does not own the rest of provisioning. In order:
 
 1. **Assemble `weewx.conf`** from the fragments in the `configs` repository:
-   `$WEEWX_CODE_ROOT/configs/extensions/development-config.sh` runs `buildConfig.py` over them,
+   `$WEEWX_CODE_ROOT/configs/extensions/build-development-config.sh` runs `buildConfig.py` over them,
    replacing the station's stock configuration (the replaced file is kept as `.bkup`). For the
    simulator driver instead of mqttreplicate, run `build-dev-simulator-config.sh` in the same
    directory instead.
@@ -88,7 +88,7 @@ configuration (step 1 below) replaces that stock configuration.
 ```bash
 setup.sh --dry-run   # preview; changes nothing
 setup.sh             # run from $HOME
-"$WEEWX_CODE_ROOT/configs/extensions/development-config.sh"
+"$WEEWX_CODE_ROOT/configs/extensions/build-development-config.sh"
 install-supported-pythons.sh
 ```
 
@@ -205,7 +205,7 @@ install, or diagnose what is on the machine. The steps with no script yet stay m
 | --- | --- | --- |
 | `devenv.sh` | The shared settings every repository sources from its `.devenv`; selects the development default Python and the `WEEWX_*` defaults. | - |
 | `setup.sh` | Builds the development tree under `$HOME`: clones the repositories in its `EDIT THESE` block, unpacks the WeeWX releases, creates the station in `weewx-data` when absent, and links the extension modules and skins into it. Reports each create, skip, or error. | - |
-| `buildConfig.py` | Assembles the station's `weewx.conf` from the base file and the fragments in the `configs` repository, merging their sections, engine services, and comments; `--server`, `--secrets`, and `--overrides` layer on per-machine files, and the file it replaces is kept as `.bkup`. `configs/extensions/development-config.sh` is the worked invocation. | - |
+| `buildConfig.py` | Assembles the station's `weewx.conf` from the base file and the fragments in the `configs` repository, merging their sections, engine services, and comments; `--server`, `--secrets`, and `--overrides` layer on per-machine files, and the file it replaces is kept as `.bkup`. `configs/extensions/build-development-config.sh` is the worked invocation. | - |
 | `install-python.sh` | Installs a pyenv version and the pip dependencies the tools and extensions need into it; the dependencies belong to an interpreter, so this is per version. With `--no-global`, it leaves the pyenv global version alone; with `--no-build`, it only installs the pip dependencies into an already-installed version. Run from `$HOME`. | - |
 | `install-supported-pythons.sh` | Installs the versions in `supported-pythons` (or the named versions) by wrapping `install-python.sh --no-global`, which also installs the pip dependencies into each; it leaves the pyenv global version alone; versions pyenv already has get only a pip refresh unless `--force-install` is given. | - |
 | `build-pythons.sh` | Rebuilds pyenv interpreters against Homebrew's SQLite (and the OpenSSL each one uses); `--verify-only` checks them. macOS only. | - |
