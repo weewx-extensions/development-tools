@@ -40,28 +40,54 @@ newer language feature fails locally rather than in the oldest CI cell.
 
 ## Provisioning a development machine
 
-`setup.sh` provisions a development machine from the repositories in its `EDIT THESE` block: it
-creates the station in `weewx-data` (via the fork's `weectl.py station create`) when there is no
-`weewx.conf` yet, links the extension modules and the skins into it, links the release checkouts,
-and reports every action. It is idempotent — a second run reports `0 created, 100 skipped` — and it
-never deletes or recreates an existing station.
+`setup.sh` builds the tree the tools expect: the checkouts under `$WEEWX_CODE_ROOT` (default
+`$HOME/weewx_code`) and the station under `$WEEWX_DATA_DIR` (default `$HOME/weewx-data`). Which
+repositories and WeeWX releases it clones is the `EDIT THESE` block at its top — edit that block
+for a different machine. It needs `git`, `curl`, and `$PYTHON` (default `python3`) on `PATH`, and
+reports each action as a create, skip, or error:
 
-It leaves to the operator the rest of the provisioning:
+- clones the workspace, extension, fork, and contrib repositories, checking out the branches named
+  in its `BRANCHES` list;
+- downloads and unpacks the WeeWX releases in `WEEWX_VERSIONS`, and clones the upstream and fork
+  WeeWX checkouts;
+- links the aliases the tools look up: `weewx-mqtt/weewx-fork`, the `weewx` links in the mqtt,
+  extensions, and contrib trees, and the `weewx` link beside the code root;
+- creates the station in `weewx-data` with the fork's `weectl.py station create` when no
+  `weewx.conf` exists yet, makes its `run/` directory, and links the extension modules and skins
+  into `bin/user` and `skins`.
 
-- Assembling the station's `weewx.conf` from the fragments in the `configs` repository:
-  `configs/extensions/development-config.sh`, which runs `buildConfig.py` over them.
-- Reporting which branch and release each checkout is on, to choose what to check against:
-  `weewx-extensions/development-tools/tools/listVersions.py`.
-- Installing the per-interpreter dependencies: `pyenv install` for the versions in
-  `tools/supported-pythons` (the first is the development default), then per version
-  `pip install configobj`, `pip install ct3`, `pip install Pillow`, `pip install paho.mqtt`,
-  `pip install jplephem`, `pip install skyfield`, and `pip install boto3 six` for the AWS-S3
-  report's upload generator. `install-python.sh <version>` does all of that
-  for one version; `install-supported-pythons.sh` installs every supported
-  version at once.
+A second run leaves the tree as it is (`0 created, 100 skipped`) and never deletes or recreates an
+existing station, so fixing one reported error and re-running resumes where the broken run stopped.
+`--dry-run` reports what would happen and changes nothing.
+
+Because the stock configuration uses WeeWX's simulator driver, a base `weewxd` can be run against
+the new station as-is — no hardware or assembled configuration needed. Assembling the development
+configuration (step 1 below) replaces that stock configuration.
+
+`setup.sh` deliberately does not own the rest of provisioning. In order:
+
+1. **Assemble `weewx.conf`** from the fragments in the `configs` repository:
+   `$WEEWX_CODE_ROOT/configs/extensions/development-config.sh` runs `buildConfig.py` over them,
+   replacing the station's stock configuration (the replaced file is kept as `.bkup`).
+2. **Install the supported Pythons and their pip dependencies.**
+   `install-supported-pythons.sh` installs every version in `tools/supported-pythons` (the first
+   is the development default) with the pip dependencies the tools and extensions need —
+   `configobj`, `ct3`, `Pillow`, `paho-mqtt`, `jplephem`, `skyfield`, and `boto3`/`six` for the
+   AWS-S3 report's upload generator. A version pyenv already has gets only its pip dependencies
+   refreshed, unless `--force-install` rebuilds it; on macOS the build goes through
+   `build-pythons.sh`'s Homebrew-sqlite fix, and on Linux it needs the system packages listed
+   under [Platforms](#platforms) below. `install-python.sh <version>` does the same for one
+   version.
+3. **(Optional) Report checkout versions** — which branch and release each checkout is on, to
+   choose what to check against:
+   `$WEEWX_CODE_ROOT/weewx-extensions/development-tools/tools/listVersions.py`.
+4. **Start the daemon** with whatever supervises the station; `setup.sh` does not start `weewxd`.
 
 ```bash
-setup.sh            # run from $HOME; the manual steps above are the rest of the provisioning
+setup.sh --dry-run   # preview; changes nothing
+setup.sh             # run from $HOME
+"$WEEWX_CODE_ROOT/configs/extensions/development-config.sh"
+install-supported-pythons.sh
 ```
 
 A copy of the script can also be fetched straight from the repository with wget instead of
