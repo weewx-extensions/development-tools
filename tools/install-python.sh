@@ -104,12 +104,17 @@ else
 fi
 
 echo "Installing pip dependencies into ${python_version}."
-if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six >"${log_file}" 2>&1; then
+# Stream pip's per-package lines as they happen so a long install shows
+# progress; the full log is still captured for the failure report below.
+PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six 2>&1 \
+    | tee "${log_file}" \
+    | grep --line-buffered -E '^(Collecting|Downloading|Using cached|Installing collected|Successfully installed|ERROR)'
+pip_status=${PIPESTATUS[0]}
+if [ "${pip_status}" -ne 0 ]; then
     cat "${log_file}" >&2
     echo "  error   pip install failed for ${python_version}." >&2
     exit 1
 fi
-grep '^Successfully installed' "${log_file}" || true
 
 # Last, so a failed pip install does not leave the global pointing at an
 # interpreter that is missing its dependencies.
