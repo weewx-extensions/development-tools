@@ -105,6 +105,18 @@ fi
 
 pip_packages='configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six'
 
+# armv7l has no wheels for modern numpy, and its meson build needs
+# GCC >= 10.3 and ninja. numpy 1.26 (the last pre-meson release, and the last
+# supporting Python 3.12) builds with GCC 10.2 and no ninja, so pin it there;
+# 3.13+ needs numpy >= 2 and therefore a newer GCC and ninja-build.
+case "$(uname -m)" in
+    armv7l|armv6l)
+        case "${python_version}" in
+            3.9*|3.10*|3.11*|3.12*) pip_packages="numpy==1.26.4 ${pip_packages}" ;;
+        esac
+        ;;
+esac
+
 # Short-circuit pip when everything is already installed: pip would only
 # re-resolve against the index to reach the same answer. If the check itself
 # fails, fall back to the full list.
@@ -114,11 +126,12 @@ import importlib.metadata as metadata
 import os
 
 missing = []
-for name in os.environ["PIP_PACKAGES"].split():
+for spec in os.environ["PIP_PACKAGES"].split():
+    name = spec.split("==")[0].split("<")[0].split(">")[0]
     try:
         metadata.version(name)
     except metadata.PackageNotFoundError:
-        missing.append(name)
+        missing.append(spec)
 print(" ".join(missing))
 PY
 )"; then
@@ -143,6 +156,14 @@ else
         # Building Pillow from source (when no wheel fits) needs system headers.
         if grep -Eq 'jpeglib\.h|zlib\.h' "${log_file}"; then
             echo "  hint    Pillow build needs system headers: sudo apt-get install -y libjpeg-dev zlib1g-dev (Debian/Ubuntu)" >&2
+        fi
+        # Building numpy from source (when no wheel fits) drives a meson
+        # build that needs ninja, GCC >= 10.3, gfortran and BLAS/LAPACK.
+        if grep -Eiq 'could not find ninja|ninja.*version .*or newer' "${log_file}"; then
+            echo "  hint    numpy build needs ninja: sudo apt-get install -y ninja-build (Debian/Ubuntu)" >&2
+        fi
+        if grep -Eiq 'requires GCC|gfortran|blas|lapack|C compiler.*not found' "${log_file}"; then
+            echo "  hint    numpy build needs GCC >= 10.3, gfortran and BLAS/LAPACK: sudo apt-get install -y gcc-12 g++-12 gfortran-12 libblas-dev liblapack-dev pkg-config (Debian 12/Ubuntu 22.04+; older releases: newest gcc-N available)" >&2
         fi
         echo "  error   pip install failed for ${python_version}." >&2
         exit 1

@@ -77,19 +77,29 @@ The scripts run on Linux, which is what CI uses, and on macOS. They are written 
 bash nor coreutils.
 
 Building a Python with pyenv on Linux needs a compiler and the development libraries CPython links
-against; Pillow built from source (only when no wheel fits the interpreter) additionally needs the
-jpeg/zlib headers. Install them once per machine — the scripts never invoke `sudo` or a package
-manager:
+against; Pillow and numpy built from source (only when no wheel fits the interpreter) additionally
+need their system libraries. Install them once per machine — the scripts never invoke `sudo` or a
+package manager:
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y build-essential libssl-dev zlib1g-dev libbz2-dev \
-    libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libjpeg-dev
+    libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libjpeg-dev \
+    gfortran libblas-dev liblapack-dev pkg-config ninja-build
 ```
 
-Pip prefers Pillow's binary wheels, so `libjpeg-dev` is only exercised for an interpreter or
-platform with no wheel yet; `install-python.sh` points at the command above when a source build
-fails for those headers.
+Pip prefers the binary wheels for Pillow and numpy, so `libjpeg-dev`, the Fortran/BLAS packages and
+`ninja-build` are only exercised for an interpreter or platform with no wheel yet; a numpy source
+build also needs GCC >= 10.3 (install the newest `gcc-N` the release offers, and point
+`CC`/`CXX`/`FC` at it if the default `gcc` is older). `install-python.sh` points at the relevant
+command above when a source build fails for those headers or libraries.
+
+On 32-bit ARM (`armv7l`/`armv6l`, e.g. older Raspberry Pi OS) there are no modern numpy wheels, so
+pip always builds from source: `install-python.sh` pins `numpy==1.26.4` there for Python ≤ 3.12
+(the last pre-meson release, which builds with GCC 10.2 and no ninja), while Python ≥ 3.13 needs
+numpy ≥ 2 and therefore GCC ≥ 10.3 with `ninja-build` — in practice a newer OS release (e.g.
+Raspbian 12, GCC 12) on such a machine. Source builds also parallelise aggressively and can be
+OOM-killed on low-memory boards; add swap or limit ninja jobs if `cython`/`cc1` shows as `Killed`.
 
 The mosquitto broker is the one macOS difference: Homebrew installs it into `/opt/homebrew/sbin`,
 which it keeps off `PATH`, and the integration tests skip themselves without the binary. Add it:
