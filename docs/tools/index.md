@@ -68,7 +68,9 @@ configuration (step 1 below) replaces that stock configuration.
 
 1. **Assemble `weewx.conf`** from the fragments in the `configs` repository:
    `$WEEWX_CODE_ROOT/configs/extensions/development-config.sh` runs `buildConfig.py` over them,
-   replacing the station's stock configuration (the replaced file is kept as `.bkup`).
+   replacing the station's stock configuration (the replaced file is kept as `.bkup`). For the
+   simulator driver instead of mqttreplicate, run `build-dev-simulator-config.sh` in the same
+   directory instead.
 2. **Install the supported Pythons and their pip dependencies.**
    `install-supported-pythons.sh` installs every version in `tools/supported-pythons` (the first
    is the development default) with the pip dependencies the tools and extensions need —
