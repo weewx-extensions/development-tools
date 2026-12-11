@@ -112,7 +112,6 @@ for version in "${versions[@]}"; do
         refreshed_count=$((refreshed_count + 1))
         continue
     fi
-    echo "Installing ${version} with install-python.sh."
     if ! bash "${TOOLS_DIR}/install-python.sh" "${version}" --no-global; then
         echo "install-supported-pythons.sh: installing ${version} failed." >&2
         status=1

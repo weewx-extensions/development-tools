@@ -69,6 +69,12 @@ if ! command -v pyenv >/dev/null 2>&1; then
     exit 1
 fi
 
+# Build and pip output is captured and only replayed on failure: both are
+# verbose enough to bury the result of a seven-version run.
+log_file="$(mktemp "${TMPDIR:-/tmp}/install-python.XXXXXX")" || exit 1
+# shellcheck disable=SC2064
+trap "rm -f '${log_file}'" EXIT
+
 if [ "${no_build}" -eq 1 ]; then
     if ! PYENV_VERSION="${python_version}" pyenv version-name >/dev/null 2>&1; then
         echo "  error   Python ${python_version} is not installed; --no-build needs an installed version." >&2
@@ -82,23 +88,28 @@ else
     build_status=0
     case "$(uname -s)" in
         Darwin)
-            bash "$(dirname "$0")/build-pythons.sh" "${python_version}" || build_status=$?
+            bash "$(dirname "$0")/build-pythons.sh" "${python_version}" >"${log_file}" 2>&1 || build_status=$?
             ;;
         *)
-            pyenv install -f "${python_version}" || build_status=$?
+            pyenv install -f "${python_version}" >"${log_file}" 2>&1 || build_status=$?
             ;;
     esac
     if [ "${build_status}" -ne 0 ]; then
+        cat "${log_file}" >&2
         echo "  error   building Python ${python_version} failed." >&2
         exit 1
     fi
+    # The build's own success lines: pyenv's Installed..., build-pythons' ok:...
+    grep -E '^Installed Python|^ok:' "${log_file}" || true
 fi
 
 echo "Installing pip dependencies into ${python_version}."
-if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six; then
+if ! PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six >"${log_file}" 2>&1; then
+    cat "${log_file}" >&2
     echo "  error   pip install failed for ${python_version}." >&2
     exit 1
 fi
+grep '^Successfully installed' "${log_file}" || true
 
 # Last, so a failed pip install does not leave the global pointing at an
 # interpreter that is missing its dependencies.
