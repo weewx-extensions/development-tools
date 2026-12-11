@@ -105,14 +105,59 @@ fi
 
 pip_packages='configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six'
 
+# Meson (numpy >= 2 source builds) needs GCC >= 10.3. Note whether a suitable
+# gcc-N (with its g++/gfortran siblings) is installed; the pip step below
+# points the build at it when the default gcc is older.
+gcc_suitable=0
+gcc_candidate=''
+for candidate in gcc-14 gcc-13 gcc-12 gcc-11 gcc-10; do
+    if ! command -v "${candidate}" >/dev/null 2>&1; then
+        continue
+    fi
+    gcc_version="$("${candidate}" -dumpfullversion 2>/dev/null || "${candidate}" -dumpversion 2>/dev/null)"
+    gcc_major="${gcc_version%%.*}"
+    gcc_rest="${gcc_version#*.}"
+    gcc_minor="${gcc_rest%%.*}"
+    case "${gcc_major}" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    case "${gcc_minor}" in
+        ''|*[!0-9]*) continue ;;
+    esac
+    suitable=0
+    if [ "${gcc_major}" -gt 10 ]; then
+        suitable=1
+    fi
+    if [ "${gcc_major}" -eq 10 ] && [ "${gcc_minor}" -ge 3 ]; then
+        suitable=1
+    fi
+    if [ "${suitable}" -eq 1 ]; then
+        cxx_candidate="g++${candidate#gcc}"
+        fc_candidate="gfortran${candidate#gcc}"
+        if command -v "${cxx_candidate}" >/dev/null 2>&1 && command -v "${fc_candidate}" >/dev/null 2>&1; then
+            gcc_suitable=1
+            gcc_candidate="${candidate}"
+            break
+        fi
+    fi
+done
+
 # armv7l has no wheels for modern numpy, and its meson build needs
 # GCC >= 10.3 and ninja. numpy 1.26 (the last pre-meson release, and the last
-# supporting Python 3.12) builds with GCC 10.2 and no ninja, so pin it there;
-# 3.13+ needs numpy >= 2 and therefore a newer GCC and ninja-build.
+# supporting Python 3.12) builds with GCC 10.2 and no ninja, so pin it there.
+# Python >= 3.13 needs numpy >= 2: without a suitable GCC there (e.g.
+# Raspbian 11 ships only GCC 10.2), drop jplephem with a warning rather than
+# fail the whole pip install.
 case "$(uname -m)" in
     armv7l|armv6l)
         case "${python_version}" in
             3.9*|3.10*|3.11*|3.12*) pip_packages="numpy==1.26.4 ${pip_packages}" ;;
+            3.13*|3.14*|3.15*|3.16*|3.17*|3.18*|3.19*|3.[2-9]*)
+                if [ "${gcc_suitable}" -eq 0 ]; then
+                    pip_packages="${pip_packages/jplephem /}"
+                    echo "Skipping jplephem on armv7l Python ${python_version}: numpy >= 2 needs GCC >= 10.3 (not available here)."
+                fi
+                ;;
         esac
         ;;
 esac
@@ -143,44 +188,14 @@ fi
 if [ -z "${missing_packages}" ]; then
     echo "Pip dependencies already installed for ${python_version}, skipping."
 else
-    # Meson (numpy >= 2 source builds) needs GCC >= 10.3. If a newer gcc-N is
-    # installed but is not the default cc, point the build at it; an explicit
-    # CC/CXX/FC in the environment always wins.
-    if [ -z "${CC:-}" ] && [ -z "${CXX:-}" ] && [ -z "${FC:-}" ]; then
-        for candidate in gcc-14 gcc-13 gcc-12 gcc-11 gcc-10; do
-            if ! command -v "${candidate}" >/dev/null 2>&1; then
-                continue
-            fi
-            gcc_version="$("${candidate}" -dumpfullversion 2>/dev/null || "${candidate}" -dumpversion 2>/dev/null)"
-            gcc_major="${gcc_version%%.*}"
-            gcc_rest="${gcc_version#*.}"
-            gcc_minor="${gcc_rest%%.*}"
-            case "${gcc_major}" in
-                ''|*[!0-9]*) continue ;;
-            esac
-            case "${gcc_minor}" in
-                ''|*[!0-9]*) continue ;;
-            esac
-            suitable=0
-            if [ "${gcc_major}" -gt 10 ]; then
-                suitable=1
-            fi
-            if [ "${gcc_major}" -eq 10 ] && [ "${gcc_minor}" -ge 3 ]; then
-                suitable=1
-            fi
-            if [ "${suitable}" -eq 1 ]; then
-                cxx_candidate="g++${candidate#gcc}"
-                fc_candidate="gfortran${candidate#gcc}"
-                if command -v "${cxx_candidate}" >/dev/null 2>&1 && command -v "${fc_candidate}" >/dev/null 2>&1; then
-                    CC="${candidate}"
-                    CXX="${cxx_candidate}"
-                    FC="${fc_candidate}"
-                    export CC CXX FC
-                    echo "Using ${candidate} for pip builds (newer than the default GCC)."
-                    break
-                fi
-            fi
-        done
+    # Point pip builds at the suitable GCC found above, unless CC/CXX/FC are
+    # already set in the environment.
+    if [ "${gcc_suitable}" -eq 1 ] && [ -z "${CC:-}" ] && [ -z "${CXX:-}" ] && [ -z "${FC:-}" ]; then
+        CC="${gcc_candidate}"
+        CXX="g++${gcc_candidate#gcc}"
+        FC="gfortran${gcc_candidate#gcc}"
+        export CC CXX FC
+        echo "Using ${gcc_candidate} for pip builds (newer than the default GCC)."
     fi
     echo "Installing pip dependencies into ${python_version}."
     # Stream pip's per-package lines as they happen so a long install shows

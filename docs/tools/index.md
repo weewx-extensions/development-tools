@@ -96,10 +96,13 @@ command above when a source build fails for those headers or libraries.
 
 On 32-bit ARM (`armv7l`/`armv6l`, e.g. older Raspberry Pi OS) there are no modern numpy wheels, so
 pip always builds from source: `install-python.sh` pins `numpy==1.26.4` there for Python ≤ 3.12
-(the last pre-meson release, which builds with GCC 10.2 and no ninja), while Python ≥ 3.13 needs
+(the last pre-meson release, which builds with GCC 10.2 and no ninja). Python ≥ 3.13 needs
 numpy ≥ 2 and therefore GCC ≥ 10.3 with `ninja-build` — in practice a newer OS release (e.g.
-Raspbian 12, GCC 12) on such a machine. Source builds also parallelise aggressively and can be
-OOM-killed on low-memory boards; add swap or limit ninja jobs if `cython`/`cc1` shows as `Killed`.
+Raspbian 12, GCC 12) on such a machine; where no suitable GCC exists, the installer skips
+`jplephem` (and thus numpy) for those versions with a warning, so extensions needing
+jplephem/skyfield will not run there until the OS is upgraded. Source builds also parallelise
+aggressively and can be OOM-killed on low-memory boards; add swap or limit ninja jobs if
+`cython`/`cc1` shows as `Killed`.
 
 The mosquitto broker is the one macOS difference: Homebrew installs it into `/opt/homebrew/sbin`,
 which it keeps off `PATH`, and the integration tests skip themselves without the binary. Add it:
