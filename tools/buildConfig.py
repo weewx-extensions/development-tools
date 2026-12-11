@@ -158,29 +158,40 @@ def get_options():
     return parser.parse_args()
 
 def command_comment(argv):
-    """The build command as comment lines, wrapped at argument boundaries.
+    """The build command as comment lines, one option per line.
 
-    Comma-separated list arguments are split at their commas so a long
-    fragment list wraps onto several lines instead of one very long line.
+    Each flag starts a new line with its value; a value longer than a line
+    by itself (a long comma-separated list) is split at its commas onto
+    continuation lines.
     """
     width = 100
-    pieces = []
-    for arg in argv:
-        segments = arg.split(',')
-        for index, segment in enumerate(segments):
-            pieces.append(segment + (',' if index < len(segments) - 1 else ''))
-
+    indent = '#' + ' ' * (len('# Built with ') - 1)
+    # Continuation lines indent a few spaces past the flag lines, so a
+    # wrapped value is distinguishable from the next option.
+    cont_indent = indent + '    '
     lines = []
-    prefix = '# Built with '
-    current = prefix
-    for piece in pieces:
-        if current != prefix and len(current) + 1 + len(piece) > width:
+    current = '# Built with ' + (argv[0] if argv else '')
+
+    def add(piece):
+        nonlocal current
+        if current.strip() == '#' or len(current) + 1 + len(piece) <= width:
+            if not current.endswith(' '):
+                current += ' '
+            current += piece
+        else:
             lines.append(current)
-            prefix = '#' + ' ' * (len('# Built with ') - 1)
-            current = prefix
-        if not current.endswith(' '):
-            current += ' '
-        current += piece
+            current = cont_indent + piece
+
+    for arg in argv[1:]:
+        if arg.startswith('-'):
+            lines.append(current)
+            current = indent + arg
+        elif len(arg) > width:
+            segments = arg.split(',')
+            for index, segment in enumerate(segments):
+                add(segment + (',' if index < len(segments) - 1 else ''))
+        else:
+            add(arg)
     lines.append(current)
     return lines
 
