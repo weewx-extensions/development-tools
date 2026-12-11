@@ -157,6 +157,33 @@ def get_options():
 
     return parser.parse_args()
 
+def command_comment(argv):
+    """The build command as comment lines, wrapped at argument boundaries.
+
+    Comma-separated list arguments are split at their commas so a long
+    fragment list wraps onto several lines instead of one very long line.
+    """
+    width = 100
+    pieces = []
+    for arg in argv:
+        segments = arg.split(',')
+        for index, segment in enumerate(segments):
+            pieces.append(segment + (',' if index < len(segments) - 1 else ''))
+
+    lines = []
+    prefix = '# Built with '
+    current = prefix
+    for piece in pieces:
+        if current != prefix and len(current) + 1 + len(piece) > width:
+            lines.append(current)
+            prefix = '#' + ' ' * (len('# Built with ') - 1)
+            current = prefix
+        if not current.endswith(' '):
+            current += ' '
+        current += piece
+    lines.append(current)
+    return lines
+
 def main():
     """ Run it."""
     weewx_dir = '/weewx/'
@@ -211,7 +238,8 @@ def main():
             merge_config(customization_config, overrides_config)
 
     customization_config.initial_comment.insert(0, '#')
-    customization_config.initial_comment.insert(0, f"Built with {' '.join(sys.argv)}")
+    for line in reversed(command_comment(sys.argv)):
+        customization_config.initial_comment.insert(0, line)
     customization_config.initial_comment.insert(0, f"Built {options.config_file}")
     customization_config.initial_comment.insert(0, (f"Built with version {VERSION} "
                                                     f"on {datetime.date.today()} "
