@@ -136,7 +136,7 @@ else
     # shellcheck disable=SC2086  # the missing list is several packages
     PYENV_VERSION="${python_version}" pyenv exec python -m pip install ${missing_packages} 2>&1 \
         | tee "${log_file}" \
-        | grep --line-buffered -E '^(Collecting|Downloading|Using cached|Installing collected|Successfully installed|ERROR)'
+        | grep --line-buffered -E '^(Collecting|Downloading|Using cached|Installing collected|Successfully installed|ERROR)|requires .*incompatible\.|requires .*not installed\.'
     pip_status=${PIPESTATUS[0]}
     if [ "${pip_status}" -ne 0 ]; then
         cat "${log_file}" >&2
