@@ -103,17 +103,46 @@ else
     grep -E '^Installed Python|^ok:' "${log_file}" || true
 fi
 
-echo "Installing pip dependencies into ${python_version}."
-# Stream pip's per-package lines as they happen so a long install shows
-# progress; the full log is still captured for the failure report below.
-PYENV_VERSION="${python_version}" pyenv exec python -m pip install configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six 2>&1 \
-    | tee "${log_file}" \
-    | grep --line-buffered -E '^(Collecting|Downloading|Using cached|Installing collected|Successfully installed|ERROR)'
-pip_status=${PIPESTATUS[0]}
-if [ "${pip_status}" -ne 0 ]; then
-    cat "${log_file}" >&2
-    echo "  error   pip install failed for ${python_version}." >&2
-    exit 1
+pip_packages='configobj ct3 Pillow paho-mqtt jplephem skyfield boto3 six'
+
+# Short-circuit pip when everything is already installed: pip would only
+# re-resolve against the index to reach the same answer. If the check itself
+# fails, fall back to the full list.
+missing_packages="${pip_packages}"
+if missing_packages="$(PIP_PACKAGES="${pip_packages}" PYENV_VERSION="${python_version}" pyenv exec python - <<'PY'
+import importlib.metadata as metadata
+import os
+
+missing = []
+for name in os.environ["PIP_PACKAGES"].split():
+    try:
+        metadata.version(name)
+    except metadata.PackageNotFoundError:
+        missing.append(name)
+print(" ".join(missing))
+PY
+)"; then
+    :
+else
+    missing_packages="${pip_packages}"
+fi
+
+if [ -z "${missing_packages}" ]; then
+    echo "Pip dependencies already installed for ${python_version}, skipping."
+else
+    echo "Installing pip dependencies into ${python_version}."
+    # Stream pip's per-package lines as they happen so a long install shows
+    # progress; the full log is still captured for the failure report below.
+    # shellcheck disable=SC2086  # the missing list is several packages
+    PYENV_VERSION="${python_version}" pyenv exec python -m pip install ${missing_packages} 2>&1 \
+        | tee "${log_file}" \
+        | grep --line-buffered -E '^(Collecting|Downloading|Using cached|Installing collected|Successfully installed|ERROR)'
+    pip_status=${PIPESTATUS[0]}
+    if [ "${pip_status}" -ne 0 ]; then
+        cat "${log_file}" >&2
+        echo "  error   pip install failed for ${python_version}." >&2
+        exit 1
+    fi
 fi
 
 # Last, so a failed pip install does not leave the global pointing at an
