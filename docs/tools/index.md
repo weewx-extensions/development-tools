@@ -99,7 +99,7 @@ pip always builds from source: `install-python.sh` pins `numpy==1.26.4` there fo
 (the last pre-meson release, which builds with GCC 10.2 and no ninja). Python ≥ 3.13 needs
 numpy ≥ 2 and therefore GCC ≥ 10.3 with `ninja-build` — in practice a newer OS release (e.g.
 Raspbian 12, GCC 12) on such a machine; where no suitable GCC exists, the installer skips
-`jplephem` (and thus numpy) for those versions with a warning, so extensions needing
+`jplephem` and `skyfield` (and thus numpy) for those versions with a warning, so extensions needing
 jplephem/skyfield will not run there until the OS is upgraded. Source builds also parallelise
 aggressively and can be OOM-killed on low-memory boards; add swap or limit ninja jobs if
 `cython`/`cc1` shows as `Killed`.

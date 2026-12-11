@@ -146,16 +146,16 @@ done
 # GCC >= 10.3 and ninja. numpy 1.26 (the last pre-meson release, and the last
 # supporting Python 3.12) builds with GCC 10.2 and no ninja, so pin it there.
 # Python >= 3.13 needs numpy >= 2: without a suitable GCC there (e.g.
-# Raspbian 11 ships only GCC 10.2), drop jplephem with a warning rather than
-# fail the whole pip install.
+# Raspbian 11 ships only GCC 10.2), drop jplephem and skyfield (skyfield
+# would pull both back in) with a warning rather than fail the pip install.
 case "$(uname -m)" in
     armv7l|armv6l)
         case "${python_version}" in
             3.9*|3.10*|3.11*|3.12*) pip_packages="numpy==1.26.4 ${pip_packages}" ;;
             3.13*|3.14*|3.15*|3.16*|3.17*|3.18*|3.19*|3.[2-9]*)
                 if [ "${gcc_suitable}" -eq 0 ]; then
-                    pip_packages="${pip_packages/jplephem /}"
-                    echo "Skipping jplephem on armv7l Python ${python_version}: numpy >= 2 needs GCC >= 10.3 (not available here)."
+                    pip_packages="${pip_packages/jplephem skyfield /}"
+                    echo "Skipping jplephem and skyfield on armv7l Python ${python_version}: numpy >= 2 needs GCC >= 10.3 (not available here)."
                 fi
                 ;;
         esac
